@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "repository": "skellyruno/skell-stop-vst",
+  "quick4_commit": "e805e0724ac71ddf58d048eaf4817a8f5660dc99",
+  "inspected_commit": "4a68e45a4405c27705a3ff4f8af5cd39812b26b0",
+  "inspected_cmake_blob": "0bc16adbfd606e4fdc95ef66d415b31cce6f9543",
+  "mode": "adapter-needed",
+  "profile": null,
+  "target": null,
+  "option": null,
+  "juce_tag": "8.0.12",
+  "verification": "preflight-only; native renderer and exact-revision checks required"
+}
