@@ -25,6 +25,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Package the reviewed commit, not GitHub's transient PR merge commit.
+  STOPDIAL_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+
 concurrency:
   group: stopdial-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,7 +38,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.STOPDIAL_SOURCE_COMMIT }}
+          persist-credentials: false
+      - name: Verify exact checked-out revision
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$STOPDIAL_SOURCE_COMMIT"
       - name: Configure sanitizer-enabled native DSP tests
         run: cmake -S . -B build-dsp -DSTOPDIAL_MATH_ONLY=ON -DSTOPDIAL_ENABLE_SANITIZERS=ON
       - name: Compile tests
@@ -46,7 +57,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.STOPDIAL_SOURCE_COMMIT }}
+          persist-credentials: false
+      - name: Verify exact checked-out revision
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$STOPDIAL_SOURCE_COMMIT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -76,7 +94,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $bundlePath -PathType Container)) {
             throw "Staged StopDial.vst3 bundle is missing"
           }
-          python scripts/verify_vst3.py $bundlePath --manifest-out (Join-Path $packageRoot "release-manifest.json") --source-commit "${{ github.sha }}" --pr-head-commit "${{ github.event.pull_request.head.sha || '' }}"
+          python scripts/verify_vst3.py $bundlePath --manifest-out (Join-Path $packageRoot "release-manifest.json") --source-commit "$env:STOPDIAL_SOURCE_COMMIT" --pr-head-commit "${{ github.event.pull_request.head.sha || '' }}"
           if ($LASTEXITCODE -ne 0) {
             throw "StopDial Windows VST3 package verification failed"
           }

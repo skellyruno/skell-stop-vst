@@ -1,5 +1,9 @@
 # StopDial changelog
 
+## Unreleased — Exact revision release checks
+
+- Build and test the reviewed PR head rather than an ephemeral merge commit. Both jobs verify their checkout before building, and the Windows package manifest records that same verified revision. Product downloads stay private-repository only.
+
 ## Unreleased — Withhold installable previews from public repositories
 
 - Keep build, package verification, installer tests and pluginval active, but upload the installable Windows VST3 preview artifact only when the repository is private.

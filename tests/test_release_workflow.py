@@ -53,6 +53,28 @@ class ReleaseWorkflowPolicyTests(unittest.TestCase):
         self.assertIn("::notice::", block)
         self.assertIn("withheld because this repository is public", block)
 
+    def test_both_jobs_build_and_verify_the_exact_source_revision(self) -> None:
+        self.assertIn(
+            "STOPDIAL_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}",
+            self.workflow,
+        )
+        for job in ("dsp-regression", "windows"):
+            with self.subTest(job=job):
+                block = self.workflow.split(f"  {job}:\n", 1)[1]
+                if job == "dsp-regression":
+                    block = block.split("  windows:\n", 1)[0]
+                checkout = _step_block(block, "Check out exact source revision")
+                self.assertIn("ref: ${{ env.STOPDIAL_SOURCE_COMMIT }}", checkout)
+                self.assertIn("persist-credentials: false", checkout)
+                verify = _step_block(block, "Verify exact checked-out revision")
+                self.assertIn('test "$(git rev-parse HEAD)" = "$STOPDIAL_SOURCE_COMMIT"', verify)
+                self.assertLess(block.index(verify), block.index("      - name: Configure"))
+
+    def test_package_provenance_uses_validated_checkout_revision(self) -> None:
+        block = _step_block(self.workflow, "Stage and verify one Windows VST3 bundle")
+        self.assertIn('--source-commit "$env:STOPDIAL_SOURCE_COMMIT"', block)
+        self.assertNotIn('--source-commit "${{ github.sha }}"', block)
+
     def test_verifier_job_discovers_all_release_contract_tests(self) -> None:
         self.assertIn(
             'python -m unittest discover -s tests -p "test_*.py" -v',
